@@ -39,7 +39,7 @@ const DRINKS = [{ id: 'soda', name: 'Calamansi soda', price: 55, cal: 120 }, { i
 const SAVING = 30, DELIVERY = 49, TALLEST = 12;
 const priceOf = layers => BUN.price + layers.reduce((s, id) => s + ING[id].price, 0);
 const calOf = layers => BUN.cal + layers.reduce((s, id) => s + ING[id].cal, 0);
-const listOf = layers => layers.slice().reverse().map(id => ING[id].name.toLowerCase()).join(', ');
+const listOf = layers => layers.slice().reverse().map(id => id === 'special' ? ING[id].name : ING[id].name.toLowerCase()).join(', ');
 
 /* ---------- stacking the pictures ---------- */
 // every picture is the same frame; a layer is lifted by the heights of the layers under it (as a share of the frame's width)
@@ -99,9 +99,11 @@ function addLayer(id, quiet, at) {                             // at: how many l
   if (build.layers.length >= TALLEST) { hint('That is as tall as we can wrap it. Take a layer off first.'); return false; }
   const k = build.next++; build.layers.splice(at == null ? build.layers.length : Math.min(at, build.layers.length), 0, { k, id }); drawBuild('k' + k); drawList(); if (!quiet) hint(''); return true;
 }
+let run = 0;                                                  // which setBuild is the latest: an earlier one stops dropping layers
 function setBuild(layers, name) {                             // replace the whole burger, one drop at a time
-  build.layers = []; drawBuild(); drawList(); $('#burgerName').value = name || '';
-  layers.forEach((id, i) => setTimeout(() => addLayer(id, true), move ? 130 * i + 150 : 0));
+  const me = ++run, mine = combo.burger === 'build' && layers.length > 0;   // a combo set to your build stays on it
+  build.layers = []; drawBuild(); drawList(); if (mine) combo.burger = 'build'; $('#burgerName').value = name || '';
+  layers.forEach((id, i) => setTimeout(() => { if (me === run) addLayer(id, true); }, move ? 130 * i + 150 : 0));
 }
 $('#groups').innerHTML = GROUPS.map(([g, list]) => `<div class="group"><h3>${g}</h3><div class="ings">` + list.map(id => `<button class="ing" data-add="${id}"><img src="img/t/${id}.webp" alt="" loading="lazy" width="54" height="44" draggable="false"><span>${ING[id].name}<small>${ING[id].price ? '+' + peso(ING[id].price) : 'free'}, ${ING[id].cal} kcal</small></span></button>`).join('') + '</div></div>').join('');
 $('#groups').addEventListener('click', e => { if (performance.now() < mute) { mute = 0; return; } const b = e.target.closest('[data-add]'); if (b) addLayer(b.dataset.add); });
@@ -139,7 +141,8 @@ function begin(x, y) {
   track(x, y); }
 function track(x, y) {
   const c = dnd.on, r = stage.getBoundingClientRect(); c.px = x; c.py = y - c.lift; if (Math.hypot(x - c.x, y - c.y) > SLOP) c.moved = true;
-  const inside = c.px > r.left - 8 && c.px < r.right + 8 && c.py > r.top - 40 && c.py < r.bottom + 24, off = c.kind === 'move' && !inside, full = c.kind === 'new' && build.layers.length >= TALLEST;
+  const pill = c.kind === 'move' ? $('.bin').getBoundingClientRect() : null, onPill = !!pill && c.px > pill.left && c.px < pill.right && c.py > pill.top && c.py < pill.bottom;   // the take-it-off pill may lie over the burger
+  const inside = !onPill && c.px > r.left - 8 && c.px < r.right + 8 && c.py > r.top - 40 && c.py < r.bottom + 24, off = c.kind === 'move' && !inside, full = c.kind === 'new' && build.layers.length >= TALLEST;
   c.inside = inside; c.ghost.style.transform = `translate(${c.px}px,${c.py}px) translate(-50%,-50%) rotate(-5deg)`;
   stage.classList.toggle('over', inside && !full); stage.classList.toggle('away', off); document.body.classList.toggle('away', off);
   $('#cue').textContent = full ? 'No room. Take a layer off first' : c.kind === 'new' ? (inside ? 'Let go to drop it in' : 'Drop it on the burger') : inside ? 'Up or down to move it' : 'Let go to take it off';
@@ -252,6 +255,7 @@ function slots() {                                             // the next picku
   if (t < OPENS * 60 + 15) t = OPENS * 60 + 15;
   if (t > closes(dow) * 60 - 15) { dow = (dow + 1) % 7; day = 'Tomorrow'; t = OPENS * 60 + 15; }
   const out = []; for (; t <= closes(dow) * 60 - 15 && out.length < 12; t += 15) out.push({ id: day + ' ' + clock(t), label: clock(t), full: hash(n.date + day + t) % 4 === 0 });
+  if (out.length && out.every(s => s.full)) out[out.length - 1].full = false;   // never a day with every time taken
   return { day, out };
 }
 
@@ -273,10 +277,11 @@ function drawOrder(focusSel) {
   if (order.done) {
     body.innerHTML = `<div class="ticket"><p>Thank you, ${esc(order.done.name)}.</p><p class="big">Order ${order.done.no}</p><pre id="ticketText">${esc(order.done.text)}</pre><div class="row"><button class="btn red small" id="copyOrder">Copy order</button><button class="btn ghost dark small" id="newOrder">Start a new order</button></div><p>Pay at the counter or when it arrives. This is a demo, so nothing was sent or charged.</p></div>`;
     $('#copyOrder').onclick = async () => { const b = $('#copyOrder'); try { await navigator.clipboard.writeText(order.done.text); b.textContent = 'Copied'; } catch { const r = document.createRange(); r.selectNodeContents($('#ticketText')); getSelection().removeAllRanges(); getSelection().addRange(r); b.textContent = 'Selected, now copy it'; } };
-    $('#newOrder').onclick = () => { order.done = null; order.slot = ''; drawOrder(); };
+    $('#newOrder').onclick = () => { order.done = null; order.slot = ''; drawOrder('#goBuild'); };
+    body.scrollTop = 0; if (focusSel) body.querySelector(focusSel)?.focus({ preventScroll: true });   // start at the thank-you line, even when the button is below the fold
     return;
   }
-  if (!cart.length) { body.innerHTML = '<div class="empty"><p>Nothing here yet. Build a burger or pick a signature.</p><button class="btn red" id="goBuild">Build a burger</button></div>'; $('#goBuild').onclick = () => { closeDrawer(); $('#build').scrollIntoView(); }; return; }
+  if (!cart.length) { body.innerHTML = '<div class="empty"><p>Nothing here yet. Build a burger or pick a signature.</p><button class="btn red" id="goBuild">Build a burger</button></div>'; $('#goBuild').onclick = () => { closeDrawer(); $('#build').scrollIntoView(); }; if (focusSel) body.querySelector(focusSel)?.focus(); return; }
   const sl = slots(), fee = order.mode === 'delivery' ? DELIVERY : 0;
   if (!sl.out.some(s => s.id === order.slot && !s.full)) order.slot = '';
   body.innerHTML = cart.map((it, i) => `<div class="item"><div class="pic" data-pic="${i}"></div><div><h4>${esc(it.name)}</h4><p>${it.type === 'item' ? '' : esc(listOf(it.layers))}${it.note ? '. With ' + esc(it.note.toLowerCase()) : ''}</p><p><b>${peso(it.price * it.qty)}</b></p></div>
@@ -308,7 +313,7 @@ function placeOrder() {
   if (!/^(\+63|0)9\d{9}$/.test(order.phone.replace(/[\s-]/g, ''))) return fail('Enter a mobile number like 0917 123 4567.', '#oPhone');
   const fee = order.mode === 'delivery' ? DELIVERY : 0, no = 'PB-' + String(hash(order.name + order.slot + count()) % 9000 + 1000);
   const lines = cart.map(it => `${it.qty} x ${it.name}${it.type === 'item' ? '' : ' (' + listOf(it.layers) + ')'}${it.note ? ' with ' + it.note.toLowerCase() : ''}, ${peso(it.price * it.qty)}`);
-  const text = [`Phoebe's Burgers, order ${no}`, ...lines, fee ? `Delivery, ${peso(fee)}` : null, `Total: ${peso(subtotal() + fee)}`, order.mode === 'pickup' ? `Pickup: ${order.slot.toLowerCase()}` : `Delivery: ${order.slot.toLowerCase()} to ${order.address.trim()}`, `Name: ${order.name.trim()}, ${order.phone.trim()}`].filter(Boolean).join('\n');
+  const text = [`Phoebe's Burgers, order ${no}`, ...lines, fee ? `Delivery, ${peso(fee)}` : null, `Total: ${peso(subtotal() + fee)}`, order.mode === 'pickup' ? `Pickup: ${order.slot.toLowerCase()}` : `Delivery: ${order.slot.toLowerCase()}\nAddress: ${order.address.trim()}`, `Name: ${order.name.trim()}, ${order.phone.trim()}`].filter(Boolean).join('\n');
   order.done = { no, name: order.name.trim().split(' ')[0], text }; cart.length = 0; badge(); drawOrder('#copyOrder');
 }
 let opener = null;
@@ -363,7 +368,7 @@ function motion() {
 }
 
 /* ---------- start ---------- */
-addEventListener('scroll', () => $('#bar').classList.toggle('solid', scrollY > innerHeight * .7), { passive: true });
+addEventListener('scroll', () => $('#bar').classList.toggle('solid', scrollY > 40), { passive: true });
 let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { drawBuild(); anatomy(); ST?.refresh(); }, 200); });
 openNow(); setInterval(openNow, 60000); badge(); paintMinis(); comboChoices(); drawList(); drawBuild(); anatomy(); motion();
 
