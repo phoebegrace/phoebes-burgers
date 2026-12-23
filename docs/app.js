@@ -57,22 +57,30 @@ function still(el, layers, W, board = false) {                // a small, fixed 
 }
 
 /* ---------- the builder ---------- */
+const hot = window.claude?.hot;                                // the host's way to carry state across its reloads (absent on a plain web server)
+const keep = () => { try { hot?.snapshot?.(saved); } catch (e) {} };
 const build = { layers: [], next: 1 };                         // layers: [{k, id}], bottom to top
 const stage = $('#stage'), stackEl = $('#stack'), nodes = new Map();
 const ids = () => build.layers.map(l => l.id);
 const tally = { price: BUN.price };
-function place(im, y, glide) { if (!G) { im.style.transform = `translateY(${y}px)`; return; } glide && move ? G.to(im, { y, duration: .5, ease: 'back.out(2.2)', overwrite: 'auto' }) : G.set(im, { y }); }
+const dnd = { on: null, hold: null, gap: null, from: null };  // what is being dragged, the layer lifted out of the pile, where the gap is, and where a let-go layer falls from
+let geo = null;                                               // the pile's last measurements, for finding what is under the pointer
+function place(im, y, glide) { if (!G) { im.style.transform = `translateY(${y}px)`; return; } glide && move ? G.to(im, { x: 0, y, scale: 1, rotation: 0, duration: .5, ease: 'back.out(2.2)', overwrite: 'auto' }) : G.set(im, { x: 0, y, scale: 1, rotation: 0 }); }
 function drawBuild(dropKey) {
-  const W = Math.min(640, stage.clientWidth / .9), seq = sequence(ids()), m = measure(seq, W), fit = Math.min(1, (stage.clientHeight - 26) / m.h);
+  const lay = build.layers.filter(l => l.k !== dnd.hold), from = dnd.from; dnd.from = null;   // a layer being dragged leaves its place in the pile
+  const W = Math.min(640, stage.clientWidth / .9), seq = sequence(lay.map(l => l.id)), m = measure(sequence(ids()), W), fit = Math.min(1, (stage.clientHeight - 26) / m.h);
   stackEl.style.width = W + 'px'; stackEl.style.height = m.h + 'px'; stackEl.style.transform = `translateX(-50%) scale(${fit})`;
-  const keys = ['board', 'heel', ...build.layers.map(l => 'k' + l.k), 'crown'], seen = new Set(keys);
+  const keys = ['board', 'heel', ...lay.map(l => 'k' + l.k), 'crown'], seen = new Set(keys); if (dnd.hold != null) seen.add('k' + dnd.hold);
+  geo = { W, fit, blankB: m.blankB, fh: W * .75 };
   seq.forEach((o, i) => {
-    const key = keys[i], y = -o.off * W; let im = nodes.get(key);
-    if (!im) {
-      im = new Image(); im.alt = ''; im.src = `img/l/${o.id}.webp`; nodes.set(key, im); stackEl.append(im);
-      if (key === dropKey && move) G.fromTo(im, { y: y - 300, opacity: 0, rotation: (Math.random() - .5) * 14 }, { y, opacity: 1, rotation: 0, duration: .7, ease: 'bounce.out' });   // drops in and bounces
-      else place(im, y, false);
-    } else place(im, y, true);
+    const key = keys[i], y = -o.off * W - (dnd.gap != null && i >= dnd.gap + 2 ? W * .06 : 0); let im = nodes.get(key); const fresh = !im;   // everything above the gap lifts a little
+    if (fresh) { im = new Image(); im.alt = ''; im.src = `img/l/${o.id}.webp`; nodes.set(key, im); stackEl.append(im); }
+    if (from && from.key === key && move) {                       // let go of by hand: it falls from where it was held, and bounces
+      const r = stage.getBoundingClientRect();
+      G.set(im, { x: (from.x - r.left - r.width / 2) / fit, y: y + Math.min(-56, (from.y - screenY(o.id, o.off)) / fit), rotation: -5, scale: from.sc, opacity: 1 });
+      G.to(im, { y, rotation: 0, duration: .6, ease: 'bounce.out', overwrite: true }); G.to(im, { x: 0, scale: 1, duration: .3, ease: 'power2.out' });
+    } else if (fresh && key === dropKey && move) G.fromTo(im, { y: y - 300, opacity: 0, rotation: (Math.random() - .5) * 14 }, { y, opacity: 1, rotation: 0, duration: .7, ease: 'bounce.out' });   // tapped: it drops in from above and bounces
+    else place(im, y, !fresh);
     im.style.zIndex = i; im.style.bottom = -m.blankB + 'px';
   });
   nodes.forEach((im, key) => { if (seen.has(key)) return; nodes.delete(key);
@@ -84,19 +92,91 @@ function drawList() {
     return `<li><span>${g.name}</span><em>${g.price ? '+' + peso(g.price) : 'free'}</em><button data-act="up" data-k="${l.k}" aria-label="Move ${g.name} up" ${i === n - 1 ? 'disabled' : ''}>↑</button><button data-act="down" data-k="${l.k}" aria-label="Move ${g.name} down" ${i === 0 ? 'disabled' : ''}>↓</button><button data-act="off" data-k="${l.k}" aria-label="Take off ${g.name}">×</button></li>`; }).join('') + '<li class="fixed">Bun, bottom</li>';
   const p = priceOf(ids());
   if (move) G.to(tally, { price: p, duration: .45, ease: 'power2.out', onUpdate: () => $('#price').textContent = peso(tally.price) }); else { tally.price = p; $('#price').textContent = peso(p); }
-  $('#cals').textContent = `${calOf(ids())} kcal, roughly`; comboChoices();
+  $('#cals').textContent = `${calOf(ids())} kcal, roughly`; comboChoices(); keep();
 }
 const hint = t => { $('#buildHint').textContent = t; };
-function addLayer(id, quiet) {
+function addLayer(id, quiet, at) {                             // at: how many layers go under it; left out, it goes on top
   if (build.layers.length >= TALLEST) { hint('That is as tall as we can wrap it. Take a layer off first.'); return false; }
-  const k = build.next++; build.layers.push({ k, id }); drawBuild('k' + k); drawList(); if (!quiet) hint(''); return true;
+  const k = build.next++; build.layers.splice(at == null ? build.layers.length : Math.min(at, build.layers.length), 0, { k, id }); drawBuild('k' + k); drawList(); if (!quiet) hint(''); return true;
 }
 function setBuild(layers, name) {                             // replace the whole burger, one drop at a time
   build.layers = []; drawBuild(); drawList(); $('#burgerName').value = name || '';
   layers.forEach((id, i) => setTimeout(() => addLayer(id, true), move ? 130 * i + 150 : 0));
 }
-$('#groups').innerHTML = GROUPS.map(([g, list]) => `<div class="group"><h3>${g}</h3><div class="ings">` + list.map(id => `<button class="ing" data-add="${id}"><img src="img/t/${id}.webp" alt="" loading="lazy" width="54" height="44"><span>${ING[id].name}<small>${ING[id].price ? '+' + peso(ING[id].price) : 'free'}, ${ING[id].cal} kcal</small></span></button>`).join('') + '</div></div>').join('');
-$('#groups').addEventListener('click', e => { const b = e.target.closest('[data-add]'); if (b) addLayer(b.dataset.add); });
+$('#groups').innerHTML = GROUPS.map(([g, list]) => `<div class="group"><h3>${g}</h3><div class="ings">` + list.map(id => `<button class="ing" data-add="${id}"><img src="img/t/${id}.webp" alt="" loading="lazy" width="54" height="44" draggable="false"><span>${ING[id].name}<small>${ING[id].price ? '+' + peso(ING[id].price) : 'free'}, ${ING[id].cal} kcal</small></span></button>`).join('') + '</div></div>').join('');
+$('#groups').addEventListener('click', e => { if (performance.now() < mute) { mute = 0; return; } const b = e.target.closest('[data-add]'); if (b) addLayer(b.dataset.add); });
+
+/* ---------- dragging: ingredients onto the burger, and layers up, down or off it ---------- */
+// A mouse drags at once. A finger must rest for a moment first, so that an ordinary swipe still scrolls the page.
+const HOLD = 240, SLOP = 7; let cand = null, mute = 0, lit = null;                  // mute: until when a click on the list is the tail of a drag, not a tap
+const midFrac = id => (STACK.box[id][1] + STACK.box[id][3]) / 2;                    // where an ingredient sits in its picture, top to bottom
+const screenY = (id, off) => stage.getBoundingClientRect().bottom - 14 - geo.fit * (off * geo.W - geo.blankB + geo.fh * (1 - midFrac(id)));
+function slotAt(y) {                                                                 // how many layers lie below this height
+  const lay = build.layers.filter(l => l.k !== dnd.hold), seq = sequence(lay.map(l => l.id)); return lay.filter((l, i) => screenY(l.id, seq[i + 2].off) > y).length; }
+function layerAt(x, y) {                                                             // the layer under the pointer, if it is one you may move
+  if (!geo || !build.layers.length) return null; const r = stage.getBoundingClientRect(), seq = sequence(ids());
+  if (Math.abs(x - (r.left + r.width / 2)) > geo.fit * geo.W * .36) return null;
+  let best = -1, near = 1e9; seq.forEach((o, i) => { const d = Math.abs(screenY(o.id, o.off) + geo.fit * geo.fh * .04 - y); if (d < near) { near = d; best = i; } });
+  return best >= 2 && best < seq.length - 1 && near < 46 * Math.max(.6, geo.fit) ? build.layers[best - 2] : null; }
+function glow(key) {                                                                 // under a mouse, the layer you could pick up lifts a little
+  if (key === lit) return; nodes.get(lit)?.classList.remove('hot'); lit = key; nodes.get(key)?.classList.add('hot'); stage.style.cursor = key ? 'grab' : ''; }
+function press(e, what) {
+  if (e.button > 0 || dnd.on) return; mute = 0; clearTimeout(cand?.timer);
+  cand = { ...what, x: e.clientX, y: e.clientY, pid: e.pointerId, touch: e.pointerType !== 'mouse', el: e.currentTarget };
+  if (cand.touch) cand.timer = setTimeout(() => cand && begin(cand.x, cand.y), HOLD); }
+function begin(x, y) {
+  const c = cand; cand = null; clearTimeout(c.timer); mute = Infinity; dnd.on = c; glow(null);
+  c.lift = c.touch ? 44 : 0;                                                         // under a finger the ingredient floats a little higher, where it can be seen
+  try { c.el.setPointerCapture(c.pid); } catch (err) {}                              // so that letting go outside the page still ends the drag
+  // a copy that follows the pointer, as big as it is on the burger (within reason). Its frame is the small picture's: the ingredient and a 14px margin of the 900 x 675 render
+  const b = STACK.box[c.id], x0 = Math.max(0, b[0] - 14 / 900), y0 = Math.max(0, b[1] - 14 / 675), w = Math.min(1, b[2] + 14 / 900) - x0, h = Math.min(1, b[3] + 14 / 675) - y0;
+  const F0 = geo.W * geo.fit, F = F0 * Math.max(84, Math.min(340, w * F0)) / (w * F0), pic = new Image(); c.sc = F / F0;
+  c.ghost = document.createElement('div'); c.ghost.className = 'drag-ghost'; c.ghost.style.cssText = `width:${w * F}px;height:${h * F * .75}px;background:url(img/t/${c.id}.webp) 0 0/100% 100% no-repeat`;
+  const sharp = () => { c.ghost.style.background = `url(img/l/${c.id}.webp) ${-x0 * F}px ${-y0 * F * .75}px/${F}px auto no-repeat`; };     // the full picture is sharper, once it is here
+  pic.src = `img/l/${c.id}.webp`; if (pic.complete) sharp(); else pic.onload = sharp; document.body.append(c.ghost);
+  document.body.classList.add('dragging'); stage.classList.add('drop');
+  if (c.kind === 'move') { c.im = nodes.get('k' + c.k); if (c.im) c.im.style.visibility = 'hidden'; dnd.hold = c.k; document.body.classList.add('lifting'); }
+  track(x, y); }
+function track(x, y) {
+  const c = dnd.on, r = stage.getBoundingClientRect(); c.px = x; c.py = y - c.lift; if (Math.hypot(x - c.x, y - c.y) > SLOP) c.moved = true;
+  const inside = c.px > r.left - 8 && c.px < r.right + 8 && c.py > r.top - 40 && c.py < r.bottom + 24, off = c.kind === 'move' && !inside, full = c.kind === 'new' && build.layers.length >= TALLEST;
+  c.inside = inside; c.ghost.style.transform = `translate(${c.px}px,${c.py}px) translate(-50%,-50%) rotate(-5deg)`;
+  stage.classList.toggle('over', inside && !full); stage.classList.toggle('away', off); document.body.classList.toggle('away', off);
+  $('#cue').textContent = full ? 'No room. Take a layer off first' : c.kind === 'new' ? (inside ? 'Let go to drop it in' : 'Drop it on the burger') : inside ? 'Up or down to move it' : 'Let go to take it off';
+  const gap = inside && !full ? slotAt(c.py) : null; if (gap !== dnd.gap) { dnd.gap = gap; drawBuild(); } }
+function finish(dropped) {
+  const c = dnd.on, at = dnd.gap; if (!c) return; dnd.on = null; dnd.gap = null; dnd.hold = null; let poof = false;
+  document.body.classList.remove('dragging', 'lifting', 'away'); stage.classList.remove('drop', 'over', 'away');
+  try { c.el.releasePointerCapture(c.pid); } catch (err) {}
+  if (c.kind === 'new') {
+    if (dropped && !c.moved) addLayer(c.id);                                         // held and let go without moving: that was a tap
+    else if (dropped && c.inside) { dnd.from = { key: 'k' + build.next, x: c.px, y: c.py, sc: c.sc }; if (!addLayer(c.id, false, at)) { dnd.from = null; drawBuild(); } }
+    else drawBuild();
+  } else {
+    const i = build.layers.findIndex(l => l.k === c.k); if (c.im) c.im.style.visibility = '';
+    if (i < 0) { nodes.delete('k' + c.k); c.im?.remove(); }                           // the burger was changed under the drag
+    else if (dropped && c.moved && !c.inside) { build.layers.splice(i, 1); nodes.delete('k' + c.k); c.im?.remove(); poof = move; hint(`${ING[c.id].name} is off the burger.`); }   // dragged off the burger: it goes
+    else if (dropped && c.moved && at != null) { const [l] = build.layers.splice(i, 1); build.layers.splice(Math.min(at, build.layers.length), 0, l); dnd.from = { key: 'k' + c.k, x: c.px, y: c.py, sc: c.sc }; hint(''); }
+    drawBuild(); drawList();
+  }
+  if (poof) { c.ghost.classList.add('gone'); setTimeout(() => c.ghost.remove(), 220); } else c.ghost.remove(); }
+const letGo = () => { clearTimeout(cand?.timer); cand = null; if (mute === Infinity) mute = performance.now() + 450; };
+addEventListener('pointermove', e => {
+  if (dnd.on) { if (e.pointerId !== dnd.on.pid) return; if (!dnd.on.touch && !e.buttons) { finish(false); letGo(); return; }    // the button was let go where we could not see it
+    track(e.clientX, e.clientY); return; }
+  if (!cand || e.pointerId !== cand.pid || Math.hypot(e.clientX - cand.x, e.clientY - cand.y) <= SLOP) return;
+  if (cand.touch) { clearTimeout(cand.timer); cand = null; } else begin(e.clientX, e.clientY); });      // a finger that moves before the hold is scrolling
+addEventListener('pointerup', e => { if (dnd.on) { if (e.pointerId !== dnd.on.pid) return; finish(true); } letGo(); });
+addEventListener('pointercancel', e => { if (dnd.on) { if (e.pointerId !== dnd.on.pid) return; finish(false); } letGo(); });
+addEventListener('blur', () => { finish(false); letGo(); });
+addEventListener('keydown', e => { if (e.key === 'Escape' && dnd.on) finish(false); });
+$('#groups').addEventListener('pointerdown', e => { const b = e.target.closest('[data-add]'); if (b) press(e, { kind: 'new', id: b.dataset.add }); });
+stage.addEventListener('pointerdown', e => { const l = layerAt(e.clientX, e.clientY); if (l) press(e, { kind: 'move', k: l.k, id: l.id }); });
+stage.addEventListener('pointermove', e => { if (!dnd.on && e.pointerType === 'mouse') { const l = layerAt(e.clientX, e.clientY); glow(l ? 'k' + l.k : null); } });
+stage.addEventListener('pointerleave', () => glow(null));
+for (const el of [$('#groups'), stage]) {
+  el.addEventListener('touchmove', e => { if (dnd.on) e.preventDefault(); }, { passive: false });      // while dragging, the page must not scroll
+  el.addEventListener('dragstart', e => e.preventDefault()); el.addEventListener('contextmenu', e => { if (dnd.on || cand) e.preventDefault(); }); }
 $('#layerList').addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (!b) return;
   const i = build.layers.findIndex(l => l.k === +b.dataset.k), act = b.dataset.act; if (i < 0) return;
   if (act === 'off') build.layers.splice(i, 1);
@@ -116,7 +196,7 @@ const burgerName = () => $('#burgerName').value.trim() || 'Your burger';
 $('#addBurger').onclick = () => { if (!build.layers.length) return hint('Add at least one layer first.');
   add({ type: 'burger', name: burgerName(), layers: ids(), price: priceOf(ids()), cal: calOf(ids()) }); hint(`${burgerName()} is in your order.`); };
 $('#toCombo').onclick = () => { if (!build.layers.length) return hint('Add at least one layer first.'); combo.burger = 'build'; comboChoices(); $('#combo').scrollIntoView({ behavior: calm ? 'auto' : 'smooth' }); };
-$('#burgerName').addEventListener('input', () => comboChoices());
+$('#burgerName').addEventListener('input', () => { comboChoices(); keep(); });
 
 /* ---------- signatures ---------- */
 $('#sigRow').innerHTML = SIGS.map(s => `<article class="sig-card"><div data-mini="${s.id}"></div><h3>${s.name}</h3><p>${s.text}</p><p class="price">${peso(priceOf(s.layers))}</p><div class="row"><button class="btn red" data-order="${s.id}" aria-label="Add ${s.name} to your order">Order it</button><button class="btn ghost" data-tweak="${s.id}" aria-label="Load ${s.name} into the builder">Tweak it</button></div></article>`).join('');
@@ -141,7 +221,7 @@ function comboChoices() {
   $('#comboPrice').innerHTML = `${peso(full - SAVING)}<s>${peso(full)}</s>`;
   $('#comboPic').innerHTML = `<div id="comboMini"></div><img src="img/s/${s.id}.webp" alt=""><img src="img/s/${d.id}.webp" alt="">`; still($('#comboMini'), b.layers, 190);
 }
-$('#combo').addEventListener('click', e => { const c = e.target.closest('[data-c]'); if (!c) return; combo[c.dataset.c] = c.dataset.v; comboChoices(); $(`[data-c="${c.dataset.c}"][data-v="${c.dataset.v}"]`)?.focus(); });
+$('#combo').addEventListener('click', e => { const c = e.target.closest('[data-c]'); if (!c) return; combo[c.dataset.c] = c.dataset.v; comboChoices(); keep(); $(`[data-c="${c.dataset.c}"][data-v="${c.dataset.v}"]`)?.focus(); });
 $('#addCombo').onclick = () => { const b = comboBurger(), s = SIDES.find(x => x.id === combo.side), d = DRINKS.find(x => x.id === combo.drink);
   add({ type: 'combo', name: `${b.name} combo`, layers: b.layers.slice(), side: s.id, drink: d.id, note: `${s.name} and ${d.name.toLowerCase()}`, price: priceOf(b.layers) + s.price + d.price - SAVING, cal: calOf(b.layers) + s.cal + d.cal }); };
 $('#saving').textContent = peso(SAVING);
@@ -186,6 +266,7 @@ function add(it) {
 function badge(pop) {
   const n = count(); $('#cartCount').textContent = n; $('#stickyText').textContent = n ? `${n} ${n === 1 ? 'item' : 'items'}, ${peso(subtotal())}` : 'Your order is empty';
   if (pop && move) G.fromTo('#cartCount', { scale: 1.6 }, { scale: 1, duration: .5, ease: 'elastic.out(1,.4)' });
+  keep();
 }
 function drawOrder(focusSel) {
   const body = $('#drawerBody');
@@ -210,12 +291,12 @@ function drawOrder(focusSel) {
   cart.forEach((it, i) => { const el = body.querySelector(`[data-pic="${i}"]`); if (it.type === 'item') el.innerHTML = `<img src="img/s/${it.pic}.webp" alt="">`; else still(el, it.layers, 92); });
   if (focusSel) body.querySelector(focusSel)?.focus();
 }
-$('#drawerBody').addEventListener('input', e => { const m = { oName: 'name', oPhone: 'phone', oAddress: 'address' }[e.target.id]; if (m) order[m] = e.target.value; });
+$('#drawerBody').addEventListener('input', e => { const m = { oName: 'name', oPhone: 'phone', oAddress: 'address' }[e.target.id]; if (m) { order[m] = e.target.value; keep(); } });
 $('#drawerBody').addEventListener('click', e => {
   const q = e.target.closest('[data-q]'), md = e.target.closest('[data-mode]'), sl = e.target.closest('[data-slot]');
   if (q) { const i = +q.dataset.i, it = cart[i]; it.qty += +q.dataset.q; if (it.qty < 1) cart.splice(i, 1); badge(); drawOrder(it.qty > 0 ? `[data-q="${q.dataset.q}"][data-i="${i}"]` : '.qty button, #goBuild'); }
-  if (md) { order.mode = md.dataset.mode; drawOrder(`[data-mode="${order.mode}"]`); }
-  if (sl) { order.slot = sl.dataset.slot; drawOrder(`[data-slot="${order.slot}"]`); }
+  if (md) { order.mode = md.dataset.mode; drawOrder(`[data-mode="${order.mode}"]`); keep(); }
+  if (sl) { order.slot = sl.dataset.slot; drawOrder(`[data-slot="${order.slot}"]`); keep(); }
   if (e.target.id === 'placeOrder') placeOrder();
 });
 function placeOrder() {
@@ -285,6 +366,33 @@ function motion() {
 addEventListener('scroll', () => $('#bar').classList.toggle('solid', scrollY > innerHeight * .7), { passive: true });
 let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { drawBuild(); anatomy(); ST?.refresh(); }, 200); });
 openNow(); setInterval(openNow, 60000); badge(); paintMinis(); comboChoices(); drawList(); drawBuild(); anatomy(); motion();
-setBuild(SIGS[0].layers, '');                                  // start with something on the board
-window.__burger = { build, cart, order, add, addLayer, setBuild, openDrawer, slots };
+
+/* ---------- keeping what you built when the host reloads the page ---------- */
+function saved() {                                             // everything worth keeping, as plain data
+  return { v: 1, layers: ids(), name: $('#burgerName').value, combo: { ...combo }, mode: order.mode, slot: order.slot, who: order.name, phone: order.phone, address: order.address,
+    cart: cart.map(it => ({ type: it.type, name: it.name, layers: it.layers || null, side: it.side || null, drink: it.drink || null, pic: it.pic || null, qty: it.qty })) };
+}
+function restore(d) {                                          // false when there is nothing usable; prices are worked out again from the menu, never trusted
+  if (!d || d.v !== 1 || !Array.isArray(d.layers)) return false;
+  const good = a => Array.isArray(a) && a.every(id => typeof id === 'string' && Object.hasOwn(ING, id)) ? a.slice(0, TALLEST) : null, text = (s, n) => typeof s === 'string' ? s.slice(0, n) : '';
+  const layers = good(d.layers), items = []; if (!layers) return false;
+  for (const it of Array.isArray(d.cart) ? d.cart.slice(0, 40) : []) {
+    const qty = Math.min(99, Math.max(1, Math.round(+it?.qty) || 1)), name = text(it?.name, 40), L = good(it?.layers);
+    if (it?.type === 'burger' && L?.length) items.push({ type: 'burger', name: name || 'Your burger', layers: L, price: priceOf(L), cal: calOf(L), qty });
+    else if (it?.type === 'combo' && L?.length) { const s = SIDES.find(x => x.id === it.side), dr = DRINKS.find(x => x.id === it.drink); if (!s || !dr) continue;
+      items.push({ type: 'combo', name: name || 'Combo', layers: L, side: s.id, drink: dr.id, note: `${s.name} and ${dr.name.toLowerCase()}`, price: priceOf(L) + s.price + dr.price - SAVING, cal: calOf(L) + s.cal + dr.cal, qty }); }
+    else if (it?.type === 'item') { const x = SIDES.concat(DRINKS).find(y => y.id === it.pic); if (x) items.push({ type: 'item', name: x.name, pic: x.id, price: x.price, cal: x.cal, qty }); }
+  }
+  build.layers = layers.map(id => ({ k: build.next++, id })); $('#burgerName').value = text(d.name, 28); cart.length = 0; cart.push(...items);
+  const pick = (list, v, or) => list.some(x => x.id === v) ? v : or, cb = d.combo || {};
+  Object.assign(combo, { burger: cb.burger === 'build' && layers.length ? 'build' : pick(SIGS, cb.burger, 'classic'), side: pick(SIDES, cb.side, 'fries'), drink: pick(DRINKS, cb.drink, 'soda') });
+  Object.assign(order, { mode: d.mode === 'delivery' ? 'delivery' : 'pickup', slot: text(d.slot, 40), name: text(d.who, 60), phone: text(d.phone, 24), address: text(d.address, 120), done: null });
+  return true;
+}
+function start(data) {                                          // a broken or old saved state falls back to a clean start
+  let back = false; try { back = restore(data); } catch (e) { back = false; }
+  if (back) { drawBuild(); drawList(); badge(); } else setBuild(SIGS[0].layers, '');
+}
+keep(); hot?.ready ? hot.ready(start) : start(hot?.data ?? {});
+window.__burger = { build, cart, order, add, addLayer, setBuild, openDrawer, slots, dnd, yOf: i => screenY(build.layers[i].id, sequence(ids())[i + 2].off), grabY: i => screenY(build.layers[i].id, sequence(ids())[i + 2].off) + geo.fit * geo.fh * .04 };
 }

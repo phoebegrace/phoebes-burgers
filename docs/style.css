@@ -75,6 +75,25 @@ h3{font-size:1.5rem;letter-spacing:.01em}
 .stage{position:relative;height:clamp(330px,44vw,470px);overflow:hidden;margin:.6rem -1.4rem 0;background:radial-gradient(60% 46% at 50% 86%,#1d1a1724,#0000 70%)}
 .stack{position:absolute;left:50%;bottom:14px;transform-origin:50% 100%}
 .stack img{position:absolute;left:0;width:100%;height:auto;transform-origin:50% 62%;filter:drop-shadow(0 9px 7px #00000052);will-change:transform;pointer-events:none;user-select:none}
+/* dragging */
+.ing{cursor:grab}
+.ing,.stage{-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
+.ing img{-webkit-user-drag:none}
+.stage .stack img{transition:margin .16s,filter .16s}
+.stage .stack img.hot{margin-bottom:9px;filter:drop-shadow(0 14px 8px #00000052) brightness(1.07)}
+body.dragging,body.dragging *{cursor:grabbing!important;user-select:none!important;-webkit-user-select:none!important}
+.drag-ghost{position:fixed;left:0;top:0;z-index:60;pointer-events:none;filter:drop-shadow(0 16px 14px #00000059);will-change:transform;transition:opacity .2s,scale .2s}
+.drag-ghost.gone{opacity:0;scale:.4}
+.cue{position:absolute;left:50%;top:8px;z-index:130;transform:translateX(-50%);padding:.3rem .95rem;border-radius:999px;background:var(--char);color:var(--cream);font-weight:700;font-size:.88rem;white-space:nowrap;pointer-events:none;display:none}
+.stage.drop{outline:2px dashed #1d1a1759;outline-offset:-6px;border-radius:20px}
+.stage.drop .cue{display:block}
+.stage.over{outline-color:var(--red);background-color:#d8341e12}
+.stage.away{outline-color:var(--red)}.stage.away .cue{background:var(--red);color:#fff}
+.bin{position:fixed;left:50%;bottom:86px;z-index:58;transform:translateX(-50%);display:none;padding:.7rem 1.4rem;border:2px dashed var(--red);border-radius:999px;background:var(--paper);color:var(--red2);font-weight:700;box-shadow:0 14px 30px -14px #000000a6;pointer-events:none;white-space:nowrap}
+body.lifting .bin{display:block}
+body.away .bin{background:var(--red);color:#fff;border-style:solid;transform:translateX(-50%) scale(1.07)}
+.touch-only{display:none}
+@media(hover:none) and (pointer:coarse){.touch-only{display:inline}}
 .tally{display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap;margin-top:.9rem}
 .tally b{font:400 2.6rem/1 Anton,sans-serif;display:block}
 .tally span{font-size:.92rem;color:#1d1a17b3}

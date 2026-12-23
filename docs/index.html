@@ -47,11 +47,11 @@
 <section class="build" id="build">
   <div class="wrap">
     <h2>Build your own</h2>
-    <p class="lede">Tap an ingredient and it drops onto the stack. Move layers up and down, take them off, or let us surprise you.</p>
+    <p class="lede">Drag an ingredient onto the burger, or just tap it, and it drops into the stack. Drag a layer up or down to move it, or off the burger to take it out.<span class="touch-only"> On a touch screen, press and hold for a moment, then drag.</span></p>
     <div class="builder">
       <div class="stage-card">
         <label class="name"><span>Name your burger</span><input id="burgerName" maxlength="28" placeholder="Name your burger" autocomplete="off"></label>
-        <div class="stage" id="stage" aria-hidden="true"><div class="stack" id="stack"></div></div>
+        <div class="stage" id="stage" aria-hidden="true"><div class="stack" id="stack"></div><div class="cue" id="cue"></div></div>
         <div class="tally" aria-live="polite"><p><b id="price">₱45</b><span id="cals">230 kcal, roughly</span></p>
           <div class="row"><button class="btn small ghost dark" id="surprise">Surprise me</button><button class="btn small ghost dark" id="reset">Start over</button></div></div>
       </div>
@@ -116,6 +116,7 @@
 
 <div class="sticky" id="sticky"><span id="stickyText">Your order is empty</span><button class="btn red small" id="stickyBtn">View order</button></div>
 
+<div class="bin" aria-hidden="true">Drop here to take it off</div>
 <div class="scrim" id="scrim" hidden></div>
 <aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="drawerTitle" hidden>
   <header><h2 id="drawerTitle">Your order</h2><button class="x" id="closeDrawer" aria-label="Close your order">Close</button></header>
