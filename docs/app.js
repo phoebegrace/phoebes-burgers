@@ -304,7 +304,12 @@ $('#drawerBody').addEventListener('click', e => {
   if (sl) { order.slot = sl.dataset.slot; drawOrder(`[data-slot="${order.slot}"]`); keep(); }
   if (e.target.id === 'placeOrder') placeOrder();
 });
-$('#drawerBody').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing && e.target.matches('input')) { e.preventDefault(); placeOrder(); } });   // Enter in a field places the order, like the button
+let heldEnter = false;                                                                        // Enter in a field places the order, like the button
+$('#drawerBody').addEventListener('keydown', e => { if (e.key !== 'Enter') return;
+  if (e.repeat) { if (heldEnter) e.preventDefault(); return; }                                // a held key must not press whatever the order moved focus to
+  if (!e.isComposing && e.target.matches('input')) { e.preventDefault(); heldEnter = true; placeOrder(); } });
+addEventListener('keyup', e => { if (e.key === 'Enter') heldEnter = false; });
+addEventListener('blur', () => { heldEnter = false; });
 function placeOrder() {
   const fail = (msg, sel) => { const er = $('#oErr'), el = sel && $(sel); el?.closest('.field, .slots')?.after(er); er.textContent = msg;   // the message goes under the field it is about, so both are in view together
     if (el) { el.setAttribute('aria-invalid', 'true'); el.focus(); } er.scrollIntoView({ block: 'nearest' }); };
