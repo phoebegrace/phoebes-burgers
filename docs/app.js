@@ -275,7 +275,8 @@ function motion() {
   if (!ST) return;
   G.to('.hero>img', { yPercent: 7, scale: 1.07, ease: 'none', scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: true } });
   G.fromTo('#bandIn', { xPercent: -4 }, { xPercent: -34, ease: 'none', scrollTrigger: { trigger: '.band', start: 'top bottom', end: 'bottom top', scrub: .5 } });
-  const pop = '.build h2, .build .lede, .group, .sig h2, .sig .lede, .sig-card, .combo h2, .combo .lede, .combo-grid>*, .menu h2, .menu-cols>div, .find h2, .find .lede, .hours, .find h3, #faq';
+  G.fromTo('.combo-shot img', { scale: 1.22 }, { scale: 1, ease: 'none', scrollTrigger: { trigger: '.combo-shot', start: 'top bottom', end: 'bottom 30%', scrub: .5 } });
+  const pop = '.build h2, .build .lede, .group, .sig h2, .sig .lede, .sig-card, .combo h2, .combo .lede, .combo-shot, .combo-grid>*, .menu h2, .menu-cols>div, .find h2, .find .lede, .hours, .find h3, #faq';
   G.set(pop, { opacity: 0, y: 34 });
   ST.batch(pop, { start: 'top 88%', once: true, onEnter: els => G.to(els, { opacity: 1, y: 0, duration: .7, stagger: .08, ease: 'power3.out', overwrite: true }) });
 }

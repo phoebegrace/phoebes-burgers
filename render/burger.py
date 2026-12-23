@@ -214,14 +214,15 @@ def fries(kind='fries'):
     for i in range(46):
         L = r.uniform(.42, .8); o = box(0, 0, 0, .06, .06, L, m.m, .014)
         o.location = (r.uniform(-.17, .17), r.uniform(-.17, .17), r.uniform(.12, .32)); o.rotation_euler = (r.uniform(-.3, .3), r.uniform(-.3, .3), r.uniform(0, 3))
-def drink(col='#d9c24a'):
-    lathe(0, 0, 0, [(.19, 0), (.26, 1.0), (.252, 1.0), (.184, .014), (0, .014)], glass(), 64)
-    liq = Mat('liquid', col, .0, ior=1.34); liq.set('Transmission Weight', 1.)
-    lathe(0, 0, 0, [(0, .016), (.18, .016), (.243, .88), (0, .88)], liq.m, 64)
-    r = random.Random(2); ice = glass('#f4fbff', .05)
-    for i in range(7):
-        o = box(0, 0, 0, .1, .1, .1, ice, .02); o.location = (r.uniform(-.11, .11), r.uniform(-.11, .11), r.uniform(.66, .86)); o.rotation_euler = (r.uniform(0, 3), r.uniform(0, 3), r.uniform(0, 3))
-    tube([(.06, .03, .08), (.09, .0, .7), (.14, -.04, 1.28)], .021, Mat('straw', '#d8341e', .5).m, 8)
+def drink(col='#c9d23a'):
+    """a paper cup with a lid and a straw; the band's colour says which drink it is"""
+    paper = Mat('cup', '#f4ecdc', .7); paper.bump(paper.noise(paper.coord(), 40, 3, .6), .05, .002)
+    lathe(0, 0, 0, [(.2, 0), (.205, .01), (.272, .95), (0, .95)], paper.m, 72)
+    lathe(0, 0, 0, [(.226, .3), (.2315, .3), (.2565, .64), (.251, .64)], Mat('band', col, .55).m, 72)
+    for z in (.2, .24): lathe(0, 0, 0, [(.2145 + .0705 * z, z), (.2165 + .0705 * z, z), (.2165 + .0705 * (z + .02), z + .02), (.2145 + .0705 * (z + .02), z + .02)], Mat('stripe', '#d8341e', .55).m, 72)
+    lid = Mat('lid', '#fbfaf6', .28); lid.set('Coat Weight', .3)
+    lathe(0, 0, 0, [(.279, .915), (.289, .925), (.289, .965), (.272, .985), (.2, 1.02), (.07, 1.03), (0, 1.03)], lid.m, 72)
+    tube([(.04, .02, 1.0), (.06, .0, 1.2), (.1, -.03, 1.46)], .02, Mat('straw', '#d8341e', .45).m, 8)
 
 # ---------- studio ----------
 def studio(span=SPAN, target=(0, 0, .08), clear=True):
@@ -238,19 +239,27 @@ if __name__ == '__main__':
             studio(); fn(); render(f'{out}/{name}.png', w, h, sa, .25, 6500, 'AgX - Punchy'); print('LAYER', name, round(time.time() - t0, 1), flush=True)
         json.dump({'span': SPAN, 'cos': math.cos(ELEV), 'rise': {k: v[1] for k, v in LAYERS.items()}}, open(f'{out}/layers.json', 'w'))
     if mode == 'sides':
-        for name, fn in (('fries', lambda: fries('fries')), ('kamote', lambda: fries('kamote')), ('soda', lambda: drink('#f4f0a2')), ('tea', lambda: drink('#e0943f')), ('cola', lambda: drink('#6a3014'))):
-            studio(1.75, (0, 0, .55)); fn(); render(f'{out}/{name}.png', w, h, sa, .25, 6500, 'AgX - Punchy'); print('SIDE', name, round(time.time() - t0, 1), flush=True)
-    if mode == 'hero':
+        for name, fn in (('fries', lambda: fries('fries')), ('kamote', lambda: fries('kamote')), ('soda', lambda: drink('#c9d23a')), ('tea', lambda: drink('#d98a2c')), ('cola', lambda: drink('#4a2112'))):
+            if os.environ.get('ONLY') and name not in os.environ['ONLY'].split(','): continue
+            studio(1.75, (0, 0, .58)); fn(); render(f'{out}/{name}.png', w, h, sa, .25, 6500, 'AgX - Punchy'); print('SIDE', name, round(time.time() - t0, 1), flush=True)
+    if mode in ('hero', 'combo'):
         s = studio(clear=False); [bpy.data.objects.remove(o) for o in list(s.objects) if o.type in ('LIGHT', 'CAMERA')]
         bg = next(x for x in s.world.node_tree.nodes if x.type == 'BACKGROUND'); bg.inputs[0].default_value = (.02, .018, .016, 1); bg.inputs[1].default_value = 1
         z = 0
-        for name in ('board', 'bun_bottom', 'special', 'lettuce', 'tomato', 'beef', 'cheese', 'bacon', 'onion', 'bun_top'):
+        dx = -.8 if mode == 'combo' else 0
+        for name in ('board', 'bun_bottom', 'special', 'lettuce', 'tomato', 'beef', 'cheese', 'bacon', 'onion', 'bun_top') if mode == 'hero' else ('board', 'bun_bottom', 'lettuce', 'tomato', 'beef', 'cheese', 'onion', 'pickles', 'ketchup', 'bun_top'):
             before = set(s.objects); LAYERS[name][0]()
-            for o in [o for o in s.objects if o not in before]: o.location.z += z
+            for o in [o for o in s.objects if o not in before]: o.location.z += z; o.location.x += dx
             z += LAYERS[name][1]
         slate = Mat('slate', '#161413', .55); slate.bump(slate.noise(slate.coord(), 3, 6, .7), .3, .02); slate.bump(slate.noise(slate.coord(), 60, 3, .6), .2, .003)
         box(0, 3, -.3, 30, 30, .3, slate.m, 0); box(0, 7, 0, 30, .3, 12, Mat('wall', '#1c1917', .9).m, 0)
         area((-2.6, -2.2, 3.0), 2.2, 520, '#fff0dc', (0, 0, .5)); area((2.8, 2.6, 2.4), 1.6, 650, '#ffb070', (0, 0, .6)); area((3.2, -1.6, 1.0), 2.4, 60, '#ffe2c4', (0, 0, .4)); area((-2.4, 2.8, 1.6), 1.4, 260, '#ffd9b0', (0, 0, .7))
-        camera((-1.25, -4.3, 1.25), (.62, 0, .52), 62, 5.6, 4.45)
-        render(f'{out}/hero.png', w, h, sa, .0, 6200, 'AgX - Punchy'); print('HERO', round(time.time() - t0, 1), flush=True)
+        if mode == 'combo':                                   # the same table with fries and a drink beside the burger
+            for fn, at, k in ((lambda: fries('fries'), (.55, .45, 0), 1.25), (lambda: drink('#c9d23a'), (1.42, -.05, 0), 1.22)):
+                before = set(s.objects); fn()
+                for o in [o for o in s.objects if o not in before]: o.location = Vector(at) + k * o.location; o.scale = k * Vector(o.scale)
+            camera((.15, -6.3, 1.95), (.22, 0, .72), 54, 8, 6.3); render(f'{out}/combo.png', w, h, sa, .0, 6200, 'AgX - Punchy'); print('COMBO', round(time.time() - t0, 1), flush=True)
+        else:
+            camera((-1.25, -4.3, 1.25), (.62, 0, .52), 62, 5.6, 4.45)
+            render(f'{out}/hero.png', w, h, sa, .0, 6200, 'AgX - Punchy'); print('HERO', round(time.time() - t0, 1), flush=True)
     print('ALLDONE', round(time.time() - t0, 1), flush=True)

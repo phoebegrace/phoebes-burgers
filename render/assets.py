@@ -20,5 +20,6 @@ for name in ('fries', 'kamote', 'soda', 'tea', 'cola'):
     im = im.crop((max(0, b[0] - 10), max(0, b[1] - 10), min(im.width, b[2] + 10), min(im.height, b[3] + 10))); im.thumbnail((460, 460), Image.LANCZOS); im.save(f'{docs}/img/s/{name}.webp', quality=88, method=5)
 if os.path.exists(f'{raw}/hero.png'): Image.open(f'{raw}/hero.png').convert('RGB').save(f'{docs}/img/hero.jpg', quality=88, optimize=True, progressive=True)
 else: print('missing hero')
+if os.path.exists(f'{raw}/combo.png'): Image.open(f'{raw}/combo.png').convert('RGB').save(f'{docs}/img/combo.jpg', quality=88, optimize=True, progressive=True)
 open(f'{docs}/data.js', 'w').write('// made by render/assets.py: how the ingredient pictures stack\nconst STACK = ' + json.dumps({'rise': rise, 'box': box}) + ';\n')
 print(len(box), 'layers', {k: v for k, v in list(rise.items())[:4]})
