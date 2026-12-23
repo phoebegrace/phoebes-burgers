@@ -49,6 +49,8 @@ h3{font-size:1.5rem;letter-spacing:.01em}
 .open{display:inline-flex;align-items:center;gap:.55rem;margin-bottom:1.4rem;padding:.35rem .95rem;border-radius:999px;background:#ffffff1f;font-weight:500;font-size:.95rem}
 .open::before{content:"";width:10px;height:10px;border-radius:50%;background:#9a9a9a}
 .open.on::before{background:#57d36b;box-shadow:0 0 0 4px #57d36b40}
+/* wide screens: the burger's right-hand edge stays at 54% of the width whatever the window's shape; the words keep clear of it, and the heading fits on two lines */
+@media(min-width:901px){.hero>img{object-position:54% 50%}.hero-in{width:min(47rem,45.5% - 1.5rem + var(--pad))}.hero h1{font-size:clamp(4.2rem,10vw - 8px,10rem)}.sub{text-wrap:balance}}
 
 /* a moving band of words */
 .band{background:var(--red);color:#fff;overflow:hidden;padding:.8rem 0}
