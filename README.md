@@ -12,3 +12,7 @@ Build your own burger from ingredient pictures that stack, make it a combo, and 
 - On claude.ai the page keeps what you built across the host's reloads through `window.claude.hot` (the burger, its name, the combo, the order and its details). Anywhere else that object is absent and the page simply starts fresh. Nothing is written to the browser's storage.
 
 The menu, prices, calories, hours, address and time slots are samples.
+
+## Live preview
+
+Once GitHub Pages is turned on for this repository (Settings, Pages, deploy from the `main` branch and the `/docs` folder), the site is served at https://phoebegrace.github.io/phoebes-burgers/
