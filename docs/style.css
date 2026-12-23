@@ -209,7 +209,8 @@ footer .logo .word{font-size:2rem}footer p{max-width:72ch}
 .slots [aria-pressed=true]{background:var(--char);color:var(--cream);border-color:var(--char)}
 .slots [disabled]{opacity:.45;text-decoration:line-through;cursor:not-allowed}
 .drawer h3{font-size:1.25rem;margin-top:.4rem}
-.err{color:var(--red2);font-weight:700;min-height:1.4em}
+.err{color:var(--red2);font-weight:700;min-height:1.4em;scroll-margin:.9rem}
+.field+.err,.slots+.err{margin-top:-.55rem}
 .ticket{background:var(--paper);border-radius:22px;padding:1.3rem;display:grid;gap:.7rem;border:2px dashed var(--char)}
 .ticket .big{font-size:2.4rem}
 .ticket pre{font:400 .93rem/1.5 "DM Sans",sans-serif;white-space:pre-wrap;overflow-wrap:anywhere}

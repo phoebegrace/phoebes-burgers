@@ -304,8 +304,10 @@ $('#drawerBody').addEventListener('click', e => {
   if (sl) { order.slot = sl.dataset.slot; drawOrder(`[data-slot="${order.slot}"]`); keep(); }
   if (e.target.id === 'placeOrder') placeOrder();
 });
+$('#drawerBody').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing && e.target.matches('input')) { e.preventDefault(); placeOrder(); } });   // Enter in a field places the order, like the button
 function placeOrder() {
-  const fail = (msg, sel) => { $('#oErr').textContent = msg; const el = sel && $(sel); if (el) { el.setAttribute('aria-invalid', 'true'); el.focus(); } };
+  const fail = (msg, sel) => { const er = $('#oErr'), el = sel && $(sel); el?.closest('.field, .slots')?.after(er); er.textContent = msg;   // the message goes under the field it is about, so both are in view together
+    if (el) { el.setAttribute('aria-invalid', 'true'); el.focus(); } er.scrollIntoView({ block: 'nearest' }); };
   $$('#drawerBody [aria-invalid]').forEach(el => el.removeAttribute('aria-invalid'));
   if (order.mode === 'delivery' && order.address.trim().length < 6) return fail('Tell us where to deliver it.', '#oAddress');
   if (!order.slot) return fail('Choose a time.', '.slots button:not([disabled])');
