@@ -112,7 +112,7 @@ body.away .bin{background:var(--red);color:#fff;border-style:solid;transform:tra
 .layers li{display:flex;align-items:center;gap:.5rem;padding:.3rem .4rem .3rem .9rem;border-radius:12px;background:var(--paper);min-height:48px}
 .layers li.fixed{background:none;color:#1d1a1799;padding-block:.1rem;min-height:34px;font-size:.92rem}
 .layers li span{margin-right:auto}
-.layers li em{font-style:normal;font-size:.9rem;color:#1d1a17a6}
+.layers li em{font-style:normal;font-size:.9rem;color:#1d1a17a6;white-space:nowrap;flex:none}
 .layers button{width:40px;height:40px;border:0;border-radius:50%;background:#1d1a1710;color:var(--char);font:700 1rem "DM Sans",sans-serif;cursor:pointer}
 .layers button:hover{background:#1d1a1724}.layers button[disabled]{opacity:.3;cursor:default}
 .cta{margin-top:1.3rem}
@@ -175,7 +175,7 @@ summary::-webkit-details-marker{display:none}
 summary::after{content:"+";font:400 1.6rem Anton,sans-serif;color:var(--mustard);transition:transform .25s}
 details[open] summary::after{transform:rotate(45deg)}
 details p{padding:0 0 1.1rem;color:#f7efe0d1;max-width:60ch}
-footer{background:var(--red);color:#fff;padding:2.5rem var(--pad) 6.5rem;display:grid;gap:1rem}
+footer{background:var(--red);color:#fff;padding:2.5rem var(--pad);display:grid;gap:1rem}
 footer .logo .word{font-size:2rem}footer p{max-width:72ch}
 
 /* order drawer */
@@ -237,6 +237,8 @@ footer .logo .word{font-size:2rem}footer p{max-width:72ch}
   .sig-card{flex:0 0 76%;scroll-snap-align:center}
   .combo-grid,.menu-cols,.combo-head{grid-template-columns:1fr}.combo-shot{border-radius:20px}
   .sticky{position:fixed;z-index:19;left:0;right:0;bottom:0;display:flex;justify-content:space-between;align-items:center;gap:1rem;padding:.6rem var(--pad) calc(.6rem + env(safe-area-inset-bottom));background:var(--char);color:var(--cream);font-weight:700}
-  .cta .btn{flex:1}
+  .cta .btn{flex:1;padding-inline:.8rem}
+  .layers li{gap:.35rem;padding-left:.7rem}
+  footer{padding-bottom:6.5rem}
 }
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important;animation:none!important}}
