@@ -248,7 +248,7 @@ legend{float:left;width:100%;font:400 1.4rem Anton,sans-serif;text-transform:upp
 .choice span{margin-right:auto}.choice em{font-style:normal;color:#1d1a17a6;font-size:.9rem;white-space:nowrap}
 .choice[data-v=build] span,#comboLine{overflow-wrap:anywhere}.choice[data-v=build] em{flex:none}
 .choice[aria-pressed=true]{border-color:var(--char);background:#fff}
-.choice.go{text-decoration:none;background:none;border:2px dashed #1d1a1780}.choice.go:hover{border-style:solid;background:#fffaf080}.choice.go span::after{content:"  →"}
+.choice.go{text-decoration:none;background:none;border:2px dashed #1d1a1780}.choice.go:hover{border-style:solid;background:#fffaf080}.choice.go span::after{content:"\00a0→"}.choice.go em{flex:none}
 .menu-go{margin-top:1rem}
 .pics .choice img{width:46px;height:54px;object-fit:contain}
 .combo-total{background:var(--char);color:var(--cream);border-radius:24px;padding:1.2rem;display:flex;flex-direction:column;gap:.6rem;justify-content:flex-end}
