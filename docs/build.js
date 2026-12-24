@@ -69,7 +69,10 @@ function drawTotal() {
   $('#addBurger').textContent = both ? 'Add the combo' : 'Add to order';
   $$('[data-x]').forEach(b => { const [kind, id] = b.dataset.x.split(':'), on = state.extras[kind] === id; b.setAttribute('aria-pressed', on); b.textContent = on ? 'Added' : 'Add'; b.closest('.card').classList.toggle('has', on); });
 }
-const hint = t => { $('#buildHint').textContent = t; };
+let flashT; const hint = t => {   // the message by the list; on a phone it also shows for a moment on the burger card, where the eye is
+  $('#buildHint').textContent = t; $('.side').classList.toggle('msg', !!t);
+  const f = $('#flash'); clearTimeout(flashT); f.textContent = t; f.classList.toggle('on', !!t); if (t) flashT = setTimeout(() => f.classList.remove('on'), 2600 + t.length * 30);
+};
 let sayT; const say = t => { const el = $('#say'); el.textContent = ''; clearTimeout(sayT); sayT = setTimeout(() => { el.textContent = t; }, 60); };   // read out politely by a screen reader
 const sums = () => { const n = build.layers.length, t = total(); return `${n} ${n === 1 ? 'layer' : 'layers'}, ${peso(t.price)}, ${t.cal} kcal.`; };
 function addLayer(id, quiet, at) {                             // at: how many layers go under it; left out, it goes on top
