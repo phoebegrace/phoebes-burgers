@@ -15,10 +15,11 @@ const countOf = id => build.layers.reduce((n, l) => n + (l.id === id), 0);
 const tally = { price: BUN.price };
 const dnd = { on: null, hold: null, gap: null, from: null };  // what is being dragged, the layer lifted out of the pile, where the gap is, and where a let-go layer falls from
 let geo = null;                                               // the pile's last measurements, for finding what is under the pointer
+const overlaid = () => getComputedStyle($('.costs')).position === 'absolute';      // the price lies over a corner of the stage: the board keeps clear of it
 function place(im, y, glide) { if (!G) { im.style.transform = `translateY(${y}px)`; return; } glide && move ? G.to(im, { x: 0, y, scale: 1, rotation: 0, duration: .5, ease: 'back.out(2.2)', overwrite: 'auto' }) : G.set(im, { x: 0, y, scale: 1, rotation: 0 }); }
 function drawBuild(dropKey) {
   const lay = build.layers.filter(l => l.k !== dnd.hold), from = dnd.from; dnd.from = null;   // a layer being dragged leaves its place in the pile
-  const W = Math.min(640, stage.clientWidth / .9), seq = sequence(lay.map(l => l.id)), m = measure(sequence(ids()), W), fit = Math.min(1, (stage.clientHeight - 26) / m.h);
+  const W = Math.min(640, stage.clientWidth / .9, overlaid() ? Math.max(260, (stage.clientWidth - 380) / .86) : 1e4), seq = sequence(lay.map(l => l.id)), m = measure(sequence(ids()), W), fit = Math.min(1, (stage.clientHeight - 26) / m.h);
   stackEl.style.width = W + 'px'; stackEl.style.height = m.h + 'px'; stackEl.style.transform = `translateX(-50%) scale(${fit})`;
   const keys = ['board', 'heel', ...lay.map(l => 'k' + l.k), 'crown'], seen = new Set(keys); if (dnd.hold != null) seen.add('k' + dnd.hold);
   geo = { W, fit, blankB: m.blankB, fh: W * .75 };
@@ -52,7 +53,7 @@ function drawPeels() {
 function drawList() {
   const n = build.layers.length;
   $('#layerList').innerHTML = '<li class="fixed">Sesame bun, top</li>' + build.layers.slice().reverse().map((l, r) => { const i = n - 1 - r, g = ING[l.id];
-    return `<li><span>${g.name}</span><em>${g.price ? '+' + peso(g.price) : 'free'}</em><button data-act="up" data-k="${l.k}" aria-label="Move ${g.name} up" ${i === n - 1 ? 'disabled' : ''}>↑</button><button data-act="down" data-k="${l.k}" aria-label="Move ${g.name} down" ${i === 0 ? 'disabled' : ''}>↓</button><button class="off" data-act="off" data-k="${l.k}" aria-label="Take off ${g.name}">×</button></li>`; }).join('') + (n ? '' : '<li class="none">Nothing between the buns yet. Add something from the tray.</li>') + '<li class="fixed">Bun, bottom</li>';
+    return `<li><span>${short(l.id)}</span><em>${g.price ? '+' + peso(g.price) : 'free'}</em><button data-act="up" data-k="${l.k}" aria-label="Move ${g.name} up" ${i === n - 1 ? 'disabled' : ''}>↑</button><button data-act="down" data-k="${l.k}" aria-label="Move ${g.name} down" ${i === 0 ? 'disabled' : ''}>↓</button><button class="off" data-act="off" data-k="${l.k}" aria-label="Take off ${g.name}">×</button></li>`; }).join('') + (n ? '' : '<li class="none">Nothing between the buns yet. Add something from the tray.</li>') + '<li class="fixed">Bun, bottom</li>';
   $('#stackCount').textContent = `${n} of ${TALLEST} layers`;
   drawCards(); drawTotal(); save();
 }
@@ -65,7 +66,7 @@ function drawTotal() {
   const w = $('#withLine'); w.hidden = !s && !d;
   w.innerHTML = s && d ? `With ${esc(s.name.toLowerCase())} and ${esc(d.name.toLowerCase())}. <b>Combo,&nbsp;${peso(SAVING)}&nbsp;off.</b>` : s ? `With ${esc(s.name.toLowerCase())}. Add a drink for ${peso(SAVING)} off.` : d ? `With ${esc(d.name.toLowerCase())}. Add a side for ${peso(SAVING)} off.` : '';
   const both = !!(s && d), cb = $('#toCombo'); cb.textContent = both ? 'Just the burger' : 'Make it a combo'; cb.setAttribute('aria-pressed', both);
-  $('#addBurger').textContent = both ? 'Add combo to order' : 'Add to order';
+  $('#addBurger').textContent = both ? 'Add the combo' : 'Add to order';
   $$('[data-x]').forEach(b => { const [kind, id] = b.dataset.x.split(':'), on = state.extras[kind] === id; b.setAttribute('aria-pressed', on); b.textContent = on ? 'Added' : 'Add'; b.closest('.card').classList.toggle('has', on); });
 }
 const hint = t => { $('#buildHint').textContent = t; };

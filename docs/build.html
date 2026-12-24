@@ -33,8 +33,8 @@
       <div class="cue" id="cue" aria-hidden="true"></div>
     </div>
     <div class="tally">
-      <p><b id="price">₱45</b><span id="cals">230 kcal</span><span class="rough">, roughly</span></p>
-      <p class="with" id="withLine" hidden></p>
+      <div class="costs"><p class="cost"><b id="price">₱45</b><span id="cals">230 kcal</span><span class="rough">, roughly</span></p>
+      <p class="with" id="withLine" hidden></p></div>
       <div class="row"><button class="btn small ghost dark" id="surprise">Surprise me</button><button class="btn small ghost dark" id="reset">Start over</button></div>
     </div>
   </section>
@@ -51,7 +51,7 @@
 
   <aside class="side" aria-labelledby="sideTitle">
     <div class="side-head"><h2 id="sideTitle">Your stack</h2><span id="stackCount"></span></div>
-    <p class="off-hint">Take anything off with <b>×</b> here, <b>−</b> on its card, or <span class="mouse-only">by pointing at a layer on the burger and pressing <b>Take off</b>.</span><span class="touch-only">by tapping a layer on the burger, then <b>Take off</b>.</span></p>
+    <p class="off-hint">Take anything off with <b>×</b> here, <b>−</b> on its card, or <span class="mouse-only">by pointing at it on the burger.</span><span class="touch-only">by tapping it on the burger.</span></p>
     <ol class="layers" id="layerList"></ol>
     <p class="hint" id="buildHint"></p>
     <div class="row cta"><button class="btn red" id="addBurger">Add to order</button><button class="btn mustard" id="toCombo" aria-pressed="false">Make it a combo</button></div>
