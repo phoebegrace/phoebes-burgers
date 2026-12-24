@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Build your burger | Phoebe's Burgers</title>
+<meta name="claude:search" content="The burger builder of the Phoebe's Burgers concept website. Stack a burger from a tray of ingredient cards: drag them onto the burger or use plus and minus, reorder layers, take any filling off, add a side and a drink, see the live price and calories, then add it to a pickup or delivery order.">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="studio-page">
+<a class="skip" href="#tray">Skip to the ingredients</a>
+
+<header class="bar solid" id="bar">
+  <a class="logo" href="index.html" aria-label="Phoebe's Burgers, home page"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><rect width="48" height="48" rx="12" fill="#d8341e"/><path d="M9 22.5a15 12.5 0 0 1 30 0z" fill="#f7efe0"/><g fill="#d8341e"><ellipse cx="18" cy="16.5" rx="1.5" ry=".9" transform="rotate(-25 18 16.5)"/><ellipse cx="24.5" cy="13.6" rx="1.5" ry=".9"/><ellipse cx="30.5" cy="17" rx="1.5" ry=".9" transform="rotate(25 30.5 17)"/></g><path d="M8 24.2h32l-4.2 4.4-4.2-4.4z" fill="#f2b417"/><path d="M8 24.2h32v2.2H8z" fill="#f2b417"/><rect x="8.5" y="28.2" width="31" height="5.4" rx="2.7" fill="#1d1a17"/><rect x="9.5" y="35" width="29" height="5.6" rx="2.8" fill="#f7efe0"/></svg><span class="word">Phoebe's<small>BURGERS</small></span></a>
+  <nav aria-label="Sections"><a href="build.html" aria-current="page">Build</a><a href="index.html#signatures">Signatures</a><a href="index.html#combo">Combos</a><a href="index.html#menu">Menu</a><a href="index.html#find">Find us</a></nav>
+  <button class="cart-btn" id="cartBtn" aria-haspopup="dialog">Your order <b id="cartCount">0</b></button>
+</header>
+
+<main class="studio" id="studio">
+  <section class="bench" aria-labelledby="benchTitle">
+    <div class="bench-head">
+      <h1 id="benchTitle">Build your own</h1>
+      <label class="name"><span>Name your burger</span><input id="burgerName" maxlength="28" placeholder="Name your burger" autocomplete="off"></label>
+    </div>
+    <div class="stage" id="stage">
+      <div class="stack" id="stack" aria-hidden="true"></div>
+      <div class="peels" id="peels" role="group" aria-label="The layers on your burger, top to bottom. Each button takes one off."></div>
+      <div class="cue" id="cue" aria-hidden="true"></div>
+    </div>
+    <div class="tally">
+      <p><b id="price">₱45</b><span id="cals">230 kcal</span><span class="rough">, roughly</span></p>
+      <p class="with" id="withLine" hidden></p>
+      <div class="row"><button class="btn small ghost dark" id="surprise">Surprise me</button><button class="btn small ghost dark" id="reset">Start over</button></div>
+    </div>
+  </section>
+
+  <section class="tray" id="tray" aria-labelledby="trayTitle">
+    <div class="tray-head">
+      <h2 id="trayTitle">The tray</h2>
+      <div class="tabs" id="tabs" role="group" aria-label="Jump to a kind of ingredient"></div>
+      <p class="tray-hint"><span class="mouse-only">Drag a card onto the burger, or use <b>+</b> and <b>−</b></span><span class="touch-only">Tap <b>+</b> and <b>−</b>, or press and hold a card, then drag it onto the burger</span></p>
+      <div class="tray-nav"><button id="railPrev" aria-label="Earlier ingredients" aria-controls="rail">←</button><button id="railNext" aria-label="More ingredients" aria-controls="rail">→</button></div>
+    </div>
+    <div class="rail" id="rail"></div>
+  </section>
+
+  <aside class="side" aria-labelledby="sideTitle">
+    <div class="side-head"><h2 id="sideTitle">Your stack</h2><span id="stackCount"></span></div>
+    <p class="off-hint">Take anything off with <b>×</b> here, <b>−</b> on its card, or <span class="mouse-only">by pointing at a layer on the burger and pressing <b>Take off</b>.</span><span class="touch-only">by tapping a layer on the burger, then <b>Take off</b>.</span></p>
+    <ol class="layers" id="layerList"></ol>
+    <p class="hint" id="buildHint"></p>
+    <div class="row cta"><button class="btn red" id="addBurger">Add to order</button><button class="btn mustard" id="toCombo" aria-pressed="false">Make it a combo</button></div>
+  </aside>
+</main>
+
+<footer>
+  <a class="logo" href="index.html" aria-label="Phoebe's Burgers, home page"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><rect width="48" height="48" rx="12" fill="#d8341e"/><path d="M9 22.5a15 12.5 0 0 1 30 0z" fill="#f7efe0"/><g fill="#d8341e"><ellipse cx="18" cy="16.5" rx="1.5" ry=".9" transform="rotate(-25 18 16.5)"/><ellipse cx="24.5" cy="13.6" rx="1.5" ry=".9"/><ellipse cx="30.5" cy="17" rx="1.5" ry=".9" transform="rotate(25 30.5 17)"/></g><path d="M8 24.2h32l-4.2 4.4-4.2-4.4z" fill="#f2b417"/><path d="M8 24.2h32v2.2H8z" fill="#f2b417"/><rect x="8.5" y="28.2" width="31" height="5.4" rx="2.7" fill="#1d1a17"/><rect x="9.5" y="35" width="29" height="5.6" rx="2.8" fill="#f7efe0"/></svg><span class="word">Phoebe's<small>BURGERS</small></span></a>
+  <p>Phoebe's Burgers is a design concept, not a real restaurant. The menu, prices, calories, hours, address and time slots are samples, and no order is sent or paid for. Every picture is a computer rendering made from code.</p>
+</footer>
+
+<div class="bin" aria-hidden="true">Drop here to take it off</div>
+<p class="sr" id="say" role="status" aria-live="polite"></p>
+
+<script src="vendor/gsap.min.js"></script>
+<script src="data.js"></script>
+<script src="state.js"></script>
+<script src="order.js"></script>
+<script src="build.js"></script>
+</body>
+</html>

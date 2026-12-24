@@ -13,11 +13,11 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<a class="skip" href="#build">Skip to the burger builder</a>
+<a class="skip" href="#main">Skip to the content</a>
 
 <header class="bar" id="bar">
   <a class="logo" href="#top" aria-label="Phoebe's Burgers, back to the top"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><rect width="48" height="48" rx="12" fill="#d8341e"/><path d="M9 22.5a15 12.5 0 0 1 30 0z" fill="#f7efe0"/><g fill="#d8341e"><ellipse cx="18" cy="16.5" rx="1.5" ry=".9" transform="rotate(-25 18 16.5)"/><ellipse cx="24.5" cy="13.6" rx="1.5" ry=".9"/><ellipse cx="30.5" cy="17" rx="1.5" ry=".9" transform="rotate(25 30.5 17)"/></g><path d="M8 24.2h32l-4.2 4.4-4.2-4.4z" fill="#f2b417"/><path d="M8 24.2h32v2.2H8z" fill="#f2b417"/><rect x="8.5" y="28.2" width="31" height="5.4" rx="2.7" fill="#1d1a17"/><rect x="9.5" y="35" width="29" height="5.6" rx="2.8" fill="#f7efe0"/></svg><span class="word">Phoebe's<small>BURGERS</small></span></a>
-  <nav aria-label="Sections"><a href="#build">Build</a><a href="#signatures">Signatures</a><a href="#combo">Combos</a><a href="#menu">Menu</a><a href="#find">Find us</a></nav>
+  <nav aria-label="Sections"><a href="build.html">Build</a><a href="#signatures">Signatures</a><a href="#combo">Combos</a><a href="#menu">Menu</a><a href="#find">Find us</a></nav>
   <button class="cart-btn" id="cartBtn" aria-haspopup="dialog">Your order <b id="cartCount">0</b></button>
 </header>
 
@@ -27,11 +27,11 @@
     <p class="open" id="openNow" aria-live="polite"></p>
     <h1><span>Stacked</span><span>your way.</span></h1>
     <p class="sub">Smashed beef, crispy chicken and twelve things to pile on top. Build yours, make it a combo, and pick it up hot in San Jose de Buenavista.</p>
-    <div class="row"><a class="btn red" href="#build">Build your burger</a><a class="btn ghost" href="#signatures">See the signatures</a></div>
+    <div class="row"><a class="btn red" href="build.html">Build your burger</a><a class="btn ghost" href="#signatures">See the signatures</a></div>
   </div>
 </section>
 
-<main>
+<main id="main">
 <div class="band" aria-hidden="true"><div class="band-in" id="bandIn"></div></div>
 <section class="anatomy" id="anatomy" aria-label="What goes into a burger">
   <div class="inner">
@@ -44,32 +44,27 @@
   </div>
 </section>
 
-<section class="build" id="build">
-  <div class="wrap">
-    <h2>Build your own</h2>
-    <p class="lede">Drag an ingredient onto the burger, or just tap it, and it drops into the stack. Drag a layer up or down to move it, or off the burger to take it out.<span class="touch-only"> On a touch screen, press and hold for a moment, then drag.</span></p>
-    <div class="builder">
-      <div class="stage-card">
-        <label class="name"><span>Name your burger</span><input id="burgerName" maxlength="28" placeholder="Name your burger" autocomplete="off"></label>
-        <div class="stage" id="stage" aria-hidden="true"><div class="stack" id="stack"></div><div class="cue" id="cue"></div></div>
-        <div class="tally" aria-live="polite"><p><b id="price">₱45</b><span id="cals">230 kcal, roughly</span></p>
-          <div class="row"><button class="btn small ghost dark" id="surprise">Surprise me</button><button class="btn small ghost dark" id="reset">Start over</button></div></div>
-      </div>
-      <div class="panel">
-        <div id="groups"></div>
-        <h3>Your stack, top to bottom</h3>
-        <ol class="layers" id="layerList"></ol>
-        <div class="row cta"><button class="btn red" id="addBurger">Add to order</button><button class="btn mustard" id="toCombo">Make it a combo</button></div>
-        <p class="hint" id="buildHint" aria-live="polite"></p>
-      </div>
+<section class="build tease" id="build">
+  <div class="wrap tease-in">
+    <div class="tease-copy">
+      <p class="kicker">The burger builder</p>
+      <h2>Build your own</h2>
+      <p class="lede">Twelve fillings on a toasted sesame bun, stacked in the order you like. Put things on, move them around, take them off again. The price keeps up as you go.</p>
+      <ol class="steps"><li><b>1</b><span>Pick from the tray</span></li><li><b>2</b><span>Stack it your way</span></li><li><b>3</b><span>Take off what you do not want</span></li></ol>
+      <div class="row"><a class="btn red" id="teaseGo" href="build.html">Open the builder</a><button class="btn ghost dark" id="teaseDice">Surprise me</button></div>
     </div>
+    <a class="tease-pic" href="build.html" aria-label="Open the burger builder">
+      <span id="teaseBits" aria-hidden="true"></span>
+      <span id="teaseBurger" aria-hidden="true"></span>
+      <span class="tease-now" id="teaseNow"></span>
+    </a>
   </div>
 </section>
 
 <section class="sig" id="signatures">
   <div class="wrap">
     <h2>Or start with a signature</h2>
-    <p class="lede">Five stacks we make all day. Order one as it comes, or load it into the builder and change it.</p>
+    <p class="lede">Five stacks we make all day. Order one as it comes, or open it in the builder and change it.</p>
     <div class="sig-row" id="sigRow"></div>
   </div>
 </section>
@@ -114,18 +109,11 @@
   <p>Phoebe's Burgers is a design concept, not a real restaurant. The menu, prices, calories, hours, address and time slots are samples, and no order is sent or paid for. Every picture is a computer rendering made from code.</p>
 </footer>
 
-<div class="sticky" id="sticky"><span id="stickyText">Your order is empty</span><button class="btn red small" id="stickyBtn">View order</button></div>
-
-<div class="bin" aria-hidden="true">Drop here to take it off</div>
-<div class="scrim" id="scrim" hidden></div>
-<aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="drawerTitle" hidden>
-  <header><h2 id="drawerTitle">Your order</h2><button class="x" id="closeDrawer" aria-label="Close your order">Close</button></header>
-  <div class="drawer-body" id="drawerBody"></div>
-</aside>
-
 <script src="vendor/gsap.min.js"></script>
 <script src="vendor/ScrollTrigger.min.js"></script>
 <script src="data.js"></script>
-<script src="app.js"></script>
+<script src="state.js"></script>
+<script src="order.js"></script>
+<script src="home.js"></script>
 </body>
 </html>
